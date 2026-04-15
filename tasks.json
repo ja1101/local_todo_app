@@ -1,0 +1,22 @@
+[
+  {
+    "content": "Update project metadata (pyproject.toml, package.json, index.html)",
+    "id": "1",
+    "status": "completed"
+  },
+  {
+    "content": "Build backend: in-memory todo CRUD + simple password auth (routes.py)",
+    "id": "2",
+    "status": "completed"
+  },
+  {
+    "content": "Build frontend: Login screen + Todo list UI (App.tsx, components, types)",
+    "id": "3",
+    "status": "completed"
+  },
+  {
+    "content": "Test and verify the app runs",
+    "id": "4",
+    "status": "completed"
+  }
+]
