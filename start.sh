@@ -37,7 +37,7 @@ UV_PID=$!
   BUN_HASH=$(md5sum bun.lock 2>/dev/null | cut -d' ' -f1)
   if [ ! -f "node_modules/.bun-hash-$BUN_HASH" ]; then
     echo "[+$(elapsed)ms] bun install starting..."
-    bun install --frozen-lockfile
+    bun install
     rm -f node_modules/.bun-hash-* 2>/dev/null
     touch "node_modules/.bun-hash-$BUN_HASH"
     echo "[+$(elapsed)ms] bun install done"
