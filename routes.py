@@ -18,7 +18,10 @@ _counter = 0
 
 def _next_id() -> int:
     global _counter
-    _counter += 1
+    if len(TODOS) == 0:
+        _counter = 1
+    else:
+        _counter = max(todo["id"] for todo in TODOS) + 1
     return _counter
 
 
