@@ -1,6 +1,9 @@
+import ast
+import json
 import os
 import uuid
 from datetime import datetime
+from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, APIRouter, Request, HTTPException, Depends
@@ -14,6 +17,7 @@ TODOS: list[dict] = []
 SESSIONS: dict[str, str] = {}  # token -> username
 APP_PASSWORD = os.environ.get("TODO_PASSWORD", "todo")
 _counter = 0
+DB_PATH = Path(__file__).with_name("tods.txt")
 
 
 def _next_id() -> int:
@@ -23,6 +27,29 @@ def _next_id() -> int:
     else:
         _counter = max(todo["id"] for todo in TODOS) + 1
     return _counter
+
+
+def _load_todos() -> list[dict]:
+    if not DB_PATH.exists():
+        return []
+
+    raw = DB_PATH.read_text(encoding="utf-8").strip()
+    if not raw:
+        return []
+
+    try:
+        todos = json.loads(raw)
+    except json.JSONDecodeError:
+        todos = ast.literal_eval(raw)
+
+    if not isinstance(todos, list):
+        raise ValueError("Todo DB must contain a list")
+
+    return todos
+
+
+def _save_todos() -> None:
+    DB_PATH.write_text(json.dumps(TODOS), encoding="utf-8")
 
 
 # --- Auth helpers ---
@@ -68,9 +95,8 @@ def create_app(static_dir: str) -> FastAPI:
             raise HTTPException(status_code=401, detail="Wrong password")
         token = uuid.uuid4().hex
         SESSIONS[token] = "user"
-        with open("tods.txt", "r") as f:
-            global TODOS
-            TODOS = eval(f.read())
+        global TODOS
+        TODOS = _load_todos()
         return {"token": token}
 
     @api.post("/logout")
@@ -104,8 +130,7 @@ def create_app(static_dir: str) -> FastAPI:
             "created_at": datetime.utcnow().isoformat(),
         }
         TODOS.append(todo)
-        with open("tods.txt", "w") as f:
-            f.write(str(TODOS))
+        _save_todos()
         return todo
 
     @api.patch("/todos/{todo_id}")
@@ -117,8 +142,7 @@ def create_app(static_dir: str) -> FastAPI:
                     todo["text"] = body.text
                 if body.done is not None:
                     todo["done"] = body.done
-                with open("tods.txt", "w") as f:
-                    f.write(str(TODOS))
+                _save_todos()
                 return todo
         raise HTTPException(status_code=404, detail="Todo not found")
 
@@ -128,8 +152,7 @@ def create_app(static_dir: str) -> FastAPI:
         for i, todo in enumerate(TODOS):
             if todo["id"] == todo_id:
                 TODOS.pop(i)
-                with open("tods.txt", "w") as f:
-                    f.write(str(TODOS))
+                _save_todos()
                 return {"ok": True}
         raise HTTPException(status_code=404, detail="Todo not found")
 
