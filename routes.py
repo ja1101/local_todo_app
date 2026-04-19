@@ -65,6 +65,9 @@ def create_app(static_dir: str) -> FastAPI:
             raise HTTPException(status_code=401, detail="Wrong password")
         token = uuid.uuid4().hex
         SESSIONS[token] = "user"
+        with open("tods.txt", "r") as f:
+            global TODOS
+            TODOS = eval(f.read())
         return {"token": token}
 
     @api.post("/logout")
@@ -98,6 +101,8 @@ def create_app(static_dir: str) -> FastAPI:
             "created_at": datetime.utcnow().isoformat(),
         }
         TODOS.append(todo)
+        with open("tods.txt", "w") as f:
+            f.write(str(TODOS))
         return todo
 
     @api.patch("/todos/{todo_id}")
@@ -109,6 +114,8 @@ def create_app(static_dir: str) -> FastAPI:
                     todo["text"] = body.text
                 if body.done is not None:
                     todo["done"] = body.done
+                with open("tods.txt", "w") as f:
+                    f.write(str(TODOS))
                 return todo
         raise HTTPException(status_code=404, detail="Todo not found")
 
@@ -118,6 +125,8 @@ def create_app(static_dir: str) -> FastAPI:
         for i, todo in enumerate(TODOS):
             if todo["id"] == todo_id:
                 TODOS.pop(i)
+                with open("tods.txt", "w") as f:
+                    f.write(str(TODOS))
                 return {"ok": True}
         raise HTTPException(status_code=404, detail="Todo not found")
 
